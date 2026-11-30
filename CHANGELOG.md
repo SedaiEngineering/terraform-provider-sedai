@@ -20,7 +20,7 @@
 ### NOTES
 
 * A mode change is applied as a switch before the other settings are saved. The switch resets
-  the CPU and memory floors (and ECS replica defaults) to the mode's defaults, and turns
+  the CPU and memory floors (and any ECS replica setting the mode has a default for) to the mode's defaults, and turns
   autonomous action without traffic on for `EXPEDITE` and `TURBO` and off for `PROD`; values set
   in the same block are written after it, so the next plan shows no drift. An unchanged mode is
   not switched again. Destroy leaves the mode as it is.
@@ -34,7 +34,12 @@
   when the mode already matches.
 * `is_prod` and `aggression_mode` in the same block must agree (`is_prod = true` only with
   `PROD`); a conflict fails at plan time. Configs that set only `is_prod` behave as before.
-* Built with `sedai-sdk-go` v1.4.0, which also fixes the CPU and memory floors (SED-25318).
+* Built with `sedai-sdk-go` v1.4.0. On Sedai 1.143 and later, earlier provider versions never saved
+  the CPU and memory floors (`vertical_scaling_min_cpu_cores`, `vertical_scaling_min_memory_bytes`,
+  ECS `vertical_scaling_min_cpu`, `vertical_scaling_min_memory`). After the upgrade, Sedai starts to
+  enforce the floors in your config. A floor Sedai holds as cleared shows as a change on the first
+  plan. A floor that Sedai never received does not show in the plan: the next apply that changes
+  anything in that settings resource writes it. Check these values before you upgrade (SED-25318).
 
 ---
 

@@ -2,10 +2,12 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/SedaiEngineering/sedai-sdk-go/sdk/sedai/constants"
+	sdkimpl "github.com/SedaiEngineering/sedai-sdk-go/sdk/sedai/impl"
 	sdksettings "github.com/SedaiEngineering/sedai-sdk-go/sdk/sedai/settings"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -162,7 +164,14 @@ func applyAggressionModeSwitches(switches []aggressionModeSwitch, set func(const
 	return nil
 }
 
+// withSwitchHint adds the hint only to errors from the server: the SDK's own
+// checks (such as TURBO on ECS) fail before anything is sent.
 func withSwitchHint(err error) error {
+	var apiErr *sdkimpl.APIException
+	var notFound *sdkimpl.NotFoundError
+	if !errors.As(err, &apiErr) && !errors.As(err, &notFound) {
+		return err
+	}
 	return fmt.Errorf("%w. %s", err, aggressionModeSwitchHint)
 }
 
@@ -188,9 +197,7 @@ func awaitAggressionModes(ctx context.Context, what string, inPlace func() (bool
 	var lastErr error
 	for streak := 0; ; {
 		ok, err := inPlace()
-		if err != nil {
-			lastErr = err
-		}
+		lastErr = err // only the newest read explains a timeout
 		if ok && err == nil {
 			streak++
 		} else {

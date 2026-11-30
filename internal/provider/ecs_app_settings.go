@@ -12,7 +12,7 @@ import (
 // the field list here is app + container + ECS-specific.
 //
 // Type difference vs kube: ECS uses integer CPU "units" (1024 = 1 vCPU)
-// and integer memory MB, not fractional cores and bytes. That's why
+// and integer memory MiB, not fractional cores and bytes. That's why
 // vertical_scaling_min_cpu and _min_memory are Int64 here vs Float64 +
 // Int64 on kube_app_settings.
 type ecsAppSettingsModel struct {
@@ -62,10 +62,10 @@ func ecsAppSettingsBlock() schema.SingleNestedBlock {
 	attrs["service_autoscaling_enabled"] = schema.BoolAttribute{Optional: true, Description: "Enable ECS service autoscaling."}
 	attrs["horizontal_scaling_replica_increment"] = schema.Int64Attribute{Optional: true, Description: "Fixed number of tasks added or removed per scaling event."}
 	attrs["vertical_scaling_min_cpu"] = schema.Int64Attribute{Optional: true, Description: "Floor for CPU per task. ECS units (1024 = 1 vCPU)."}
-	attrs["vertical_scaling_min_memory"] = schema.Int64Attribute{Optional: true, Description: "Floor for memory per task, in MB."}
+	attrs["vertical_scaling_min_memory"] = schema.Int64Attribute{Optional: true, Description: "Floor for memory per task, in MiB."}
 	attrs["aggression_mode"] = schema.StringAttribute{
 		Optional:    true,
-		Description: aggressionModeDescription("ECS services", "`PROD`, `EXPEDITE` (`TURBO` is Kubernetes only)", "`vertical_scaling_min_cpu`, `vertical_scaling_min_memory` and the replica settings") + aggressionModeBlockNote,
+		Description: aggressionModeDescription("ECS services", "`PROD`, `EXPEDITE` (`TURBO` is Kubernetes only)", "`vertical_scaling_min_cpu`, `vertical_scaling_min_memory` and any replica setting the mode has a default for") + aggressionModeBlockNote,
 		Validators:  ecsAggressionModeValidators(),
 	}
 

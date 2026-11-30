@@ -137,7 +137,7 @@ Optional:
 
 Optional:
 
-- `aggression_mode` (String) How aggressively Sedai optimizes ECS services. Valid: `PROD`, `EXPEDITE` (`TURBO` is Kubernetes only). Not the same as `optimization_mode` (Data Pilot / Co-Pilot / Autopilot). A change is applied as a mode switch, before the other settings are saved: the switch resets `vertical_scaling_min_cpu`, `vertical_scaling_min_memory` and the replica settings to the mode's defaults, and a value set in this block is written again after it. If the save fails after the switch, the apply fails and the mode's default guardrails stay until the next apply, which writes the configured values again without switching. Needs Sedai 1.148 or later and an admin-role API key. Must agree with `is_prod` when both are set (`is_prod = true` only with `PROD`). Fails at apply time if the group or account has no settings of this type yet.
+- `aggression_mode` (String) How aggressively Sedai optimizes ECS services. Valid: `PROD`, `EXPEDITE` (`TURBO` is Kubernetes only). Not the same as `optimization_mode` (Data Pilot / Co-Pilot / Autopilot). A change is applied as a mode switch, before the other settings are saved: the switch resets `vertical_scaling_min_cpu`, `vertical_scaling_min_memory` and any replica setting the mode has a default for to the mode's defaults, and a value set in this block is written again after it. If the save fails after the switch, the apply fails and the mode's default guardrails stay until the next apply, which writes the configured values again without switching. Needs Sedai 1.148 or later and an admin-role API key. Must agree with `is_prod` when both are set (`is_prod = true` only with `PROD`). Fails at apply time if the group or account has no settings of this type yet.
 - `availability_mode` (String) How Sedai manages availability.
 - `horizontal_scaling_enabled` (Boolean) Enable horizontal scaling (replica count tuning).
 - `horizontal_scaling_max_replicas` (Number) Ceiling for replica count when horizontal scaling is enabled.
@@ -154,7 +154,7 @@ Optional:
 - `service_autoscaling_enabled` (Boolean) Enable ECS service autoscaling.
 - `vertical_scaling_enabled` (Boolean) Enable vertical scaling (CPU / memory right-sizing).
 - `vertical_scaling_min_cpu` (Number) Floor for CPU per task. ECS units (1024 = 1 vCPU).
-- `vertical_scaling_min_memory` (Number) Floor for memory per task, in MB.
+- `vertical_scaling_min_memory` (Number) Floor for memory per task, in MiB.
 
 
 <a id="nestedblock--kube_app_settings"></a>

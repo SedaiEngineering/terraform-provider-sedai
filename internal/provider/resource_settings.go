@@ -82,7 +82,7 @@ func (r *resourceSettings) Schema(_ context.Context, _ tfresource.SchemaRequest,
 			},
 			"aggression_mode": schema.StringAttribute{
 				Optional:    true,
-				Description: aggressionModeDescription("this resource (Kubernetes and ECS resources only)", "`PROD`, `EXPEDITE`, `TURBO` (`TURBO` is Kubernetes only)", "the CPU and memory limits and, on ECS, the replica settings") + resourceAggressionModeApplyNote,
+				Description: aggressionModeDescription("this resource (Kubernetes and ECS resources only)", "`PROD`, `EXPEDITE`, `TURBO` (`TURBO` is Kubernetes only)", "the CPU and memory limits and, on ECS, any replica setting the mode has a default for") + resourceAggressionModeApplyNote,
 				Validators:  []validator.String{aggressionModeValidator()},
 			},
 			"resource_type": schema.StringAttribute{
