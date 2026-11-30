@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -188,4 +189,31 @@ func TestSettingsRefreshResourceAggressionMode(t *testing.T) {
 	if s.ValueString() != "TURBO" {
 		t.Errorf("managed: want TURBO, got %v", s)
 	}
+}
+
+func TestSettingsAwaitAggressionModes_ReadErrors(t *testing.T) {
+	t.Run("a failed read is retried", func(t *testing.T) {
+		calls := 0
+		err := awaitAggressionModes(context.Background(), "group g", func() (bool, error) {
+			calls++
+			if calls == 2 {
+				return false, errors.New("502 Bad Gateway")
+			}
+			return true, nil
+		})
+		if err != nil {
+			t.Fatalf("want nil after the read error, got %v", err)
+		}
+		if want := 2 + aggressionModeSettle.reads; calls != want {
+			t.Errorf("reads = %d, want %d: the error must reset the streak", calls, want)
+		}
+	})
+	t.Run("reads that always fail time out with the cause", func(t *testing.T) {
+		err := awaitAggressionModes(context.Background(), "group g", func() (bool, error) {
+			return false, errors.New("502 Bad Gateway")
+		})
+		if err == nil || !strings.Contains(err.Error(), "could not confirm") || !strings.Contains(err.Error(), "502 Bad Gateway") {
+			t.Fatalf("want a timeout error with the last read error, got %v", err)
+		}
+	})
 }

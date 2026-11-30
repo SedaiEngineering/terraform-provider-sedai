@@ -180,15 +180,18 @@ type settleTiming struct {
 var aggressionModeSettle = settleTiming{interval: 2 * time.Second, timeout: 90 * time.Second, reads: 7}
 
 // awaitAggressionModes waits until inPlace reports the planned modes on
-// aggressionModeSettle.reads reads in a row.
+// aggressionModeSettle.reads reads in a row. A failed read counts as not
+// matched: the switch has already reset the guardrails, so one 502 must not
+// skip the save.
 func awaitAggressionModes(ctx context.Context, what string, inPlace func() (bool, error)) error {
 	deadline := time.Now().Add(aggressionModeSettle.timeout)
+	var lastErr error
 	for streak := 0; ; {
 		ok, err := inPlace()
 		if err != nil {
-			return fmt.Errorf("could not read back the aggression mode of %s after the switch: %w", what, err)
+			lastErr = err
 		}
-		if ok {
+		if ok && err == nil {
 			streak++
 		} else {
 			streak = 0
@@ -197,6 +200,11 @@ func awaitAggressionModes(ctx context.Context, what string, inPlace func() (bool
 			return nil
 		}
 		if time.Now().After(deadline) {
+			if lastErr != nil {
+				return fmt.Errorf("could not confirm the aggression mode of %s within %s after the switch, "+
+					"so the other settings were not saved; run terraform apply again. Last read error: %w",
+					what, aggressionModeSettle.timeout, lastErr)
+			}
 			return fmt.Errorf("Sedai still returns the previous aggression mode of %s %s after the switch, "+
 				"so the other settings were not saved; run terraform apply again", what, aggressionModeSettle.timeout)
 		}
