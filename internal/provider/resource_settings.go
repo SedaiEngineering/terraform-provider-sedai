@@ -82,7 +82,7 @@ func (r *resourceSettings) Schema(_ context.Context, _ tfresource.SchemaRequest,
 			},
 			"aggression_mode": schema.StringAttribute{
 				Optional:    true,
-				Description: aggressionModeDescription("this resource (Kubernetes and ECS resources only)", "`PROD`, `EXPEDITE`, `TURBO` (`TURBO` is Kubernetes only, checked against the resource's type at apply time)", "the CPU and memory limits and, on ECS, the replica settings"),
+				Description: aggressionModeDescription("this resource (Kubernetes and ECS resources only)", "`PROD`, `EXPEDITE`, `TURBO` (`TURBO` is Kubernetes only)", "the CPU and memory limits and, on ECS, the replica settings") + resourceAggressionModeApplyNote,
 				Validators:  []validator.String{aggressionModeValidator()},
 			},
 			"resource_type": schema.StringAttribute{
@@ -254,7 +254,10 @@ func switchResourceAggressionMode(ctx context.Context, p resourceSettingsModel) 
 	if err != nil {
 		return fmt.Errorf("could not read the current aggression mode of resource %s: %w", resourceID, err)
 	}
-	if current != nil && current.AggressionMode == *wanted {
+	if current == nil {
+		return fmt.Errorf("resource %s has no settings yet, so its aggression mode can't be switched; run terraform apply again", resourceID)
+	}
+	if current.AggressionMode == *wanted {
 		return nil
 	}
 	if err := aggressionmode.SetResourceMode(resourceID, constants.AggressionMode(*wanted)); err != nil {
@@ -274,6 +277,12 @@ func resourceModeInPlace(p resourceSettingsModel) func() (bool, error) {
 		return current.AggressionMode == p.AggressionMode.ValueString(), nil
 	}
 }
+
+// resourceAggressionModeApplyNote ends the resource's aggression_mode
+// description: the resource type is known only at apply time.
+const resourceAggressionModeApplyNote = " Checked against the resource's type at apply time, not plan time: `TURBO` on an ECS " +
+	"resource, and any mode on a resource that is not Kubernetes or ECS, fail the apply. Other resources in the same " +
+	"apply may already be changed."
 
 // refreshResourceAggressionMode copies the backend's mode into state when
 // the user manages it. An empty backend value (not Kubernetes or ECS) is

@@ -121,7 +121,7 @@ func kubeAppSettingsBlock() schema.SingleNestedBlock {
 			},
 			"aggression_mode": schema.StringAttribute{
 				Optional:    true,
-				Description: aggressionModeDescription("Kubernetes workloads", "`PROD`, `EXPEDITE`, `TURBO`", "`vertical_scaling_min_cpu_cores` and `vertical_scaling_min_memory_bytes`"),
+				Description: aggressionModeDescription("Kubernetes workloads", "`PROD`, `EXPEDITE`, `TURBO`", "`vertical_scaling_min_cpu_cores` and `vertical_scaling_min_memory_bytes`") + aggressionModeBlockNote,
 				Validators:  []validator.String{aggressionModeValidator()},
 			},
 		},

@@ -65,7 +65,7 @@ func ecsAppSettingsBlock() schema.SingleNestedBlock {
 	attrs["vertical_scaling_min_memory"] = schema.Int64Attribute{Optional: true, Description: "Floor for memory per task, in MB."}
 	attrs["aggression_mode"] = schema.StringAttribute{
 		Optional:    true,
-		Description: aggressionModeDescription("ECS services", "`PROD`, `EXPEDITE` (`TURBO` is Kubernetes only)", "`vertical_scaling_min_cpu`, `vertical_scaling_min_memory` and the replica settings"),
+		Description: aggressionModeDescription("ECS services", "`PROD`, `EXPEDITE` (`TURBO` is Kubernetes only)", "`vertical_scaling_min_cpu`, `vertical_scaling_min_memory` and the replica settings") + aggressionModeBlockNote,
 		Validators:  ecsAggressionModeValidators(),
 	}
 

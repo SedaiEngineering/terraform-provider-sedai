@@ -59,9 +59,14 @@ func aggressionModeDescription(what, valid, guardrails string) string {
 		"are saved: the switch resets %s to the mode's defaults, and a value set in this block is written again "+
 		"after it. If the save fails after the switch, the apply fails and the mode's default guardrails stay until the "+
 		"next apply, which writes the configured values again without switching. "+
-		"Must agree with `is_prod` when both are set (`is_prod = true` only with `PROD`). Needs Sedai 1.148 or "+
-		"later and an admin-role API key.", what, valid, guardrails)
+		"Needs Sedai 1.148 or later and an admin-role API key.", what, valid, guardrails)
 }
+
+// aggressionModeBlockNote ends the description in kube_app_settings and
+// ecs_app_settings, which have is_prod; the server answers result:false for
+// a missing section.
+const aggressionModeBlockNote = " Must agree with `is_prod` when both are set (`is_prod = true` only with `PROD`)." +
+	" Fails at apply time if the group or account has no settings of this type yet."
 
 func aggressionModeStrings(modes []constants.AggressionMode) []string {
 	out := make([]string, 0, len(modes))

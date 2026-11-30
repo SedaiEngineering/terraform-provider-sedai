@@ -1,4 +1,4 @@
-## Unreleased
+## 2.1.0
 
 ### FEATURES
 
@@ -34,8 +34,7 @@
   when the mode already matches.
 * `is_prod` and `aggression_mode` in the same block must agree (`is_prod = true` only with
   `PROD`); a conflict fails at plan time. Configs that set only `is_prod` behave as before.
-* Bumped `sedai-sdk-go` to the SED-24714 merge commit (`14a3d2a`).
-  **TODO before release:** replace with the v1.4.0 tag.
+* Built with `sedai-sdk-go` v1.4.0, which also fixes the CPU and memory floors (SED-25318).
 
 ---
 

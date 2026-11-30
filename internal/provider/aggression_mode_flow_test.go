@@ -51,7 +51,9 @@ func kubeSection(mode string, isProd bool) map[string]interface{} {
 		"optimizationMode":               map[string]interface{}{"mode": mode},
 		"autonomousActionWithoutTraffic": map[string]interface{}{"enabled": !isProd},
 		"enableVerticalScaling": map[string]interface{}{
-			"enabled": true, "minPerContainerCpuInCores": 0.25, "minPerContainerMemoryInBytes": 1000,
+			"enabled":               true,
+			"minPerContainerCpu":    map[string]interface{}{"type": "K8sCpuValue", "metricUnit": "CORES", "value": 0.25},
+			"minPerContainerMemory": map[string]interface{}{"type": "MemoryValue", "metricUnit": "BYTES", "value": 1000.0},
 		},
 	}
 }
@@ -112,6 +114,10 @@ func newFakeModeServer() *fakeModeServer {
 			s, ok := f.resources[q.Get("resourceId")]
 			if ok {
 				s = f.read("resource:"+q.Get("resourceId"), s)
+			}
+			if q.Get("resourceId") == "no-settings" { // status OK, result null: no settings yet
+				writeOK(w, nil)
+				return
 			}
 			if !ok {
 				http.NotFound(w, r)
@@ -219,7 +225,7 @@ func applySwitch(section map[string]interface{}, mode string) {
 	section["optimizationMode"] = map[string]interface{}{"mode": mode}
 	section["isProd"] = map[string]interface{}{"enabled": mode == "PROD"}
 	section["autonomousActionWithoutTraffic"] = map[string]interface{}{"enabled": mode != "PROD"}
-	section["enableVerticalScaling"].(map[string]interface{})["minPerContainerCpuInCores"] = -1.0
+	section["enableVerticalScaling"].(map[string]interface{})["minPerContainerCpu"].(map[string]interface{})["value"] = -1.0
 }
 
 // setFailures replaces the switch failures; nil clears them.
@@ -354,7 +360,7 @@ func TestSettingsAggressionModeFlow_Group(t *testing.T) {
 					resource.TestCheckResourceAttr("sedai_group_settings.test", "kube_app_settings.aggression_mode", "TURBO"),
 					resource.TestCheckResourceAttr("sedai_group_settings.test", "ecs_app_settings.aggression_mode", "EXPEDITE"),
 					func(*terraform.State) error {
-						if got := f.kubeValue("group", "enableVerticalScaling", "minPerContainerCpuInCores"); got != 0.5 {
+						if got := f.kubeValue("group", "enableVerticalScaling", "minPerContainerCpu", "value"); got != 0.5 {
 							return fmt.Errorf("CPU floor after apply: got %v, want 0.5 (saved after the switch)", got)
 						}
 						if got := f.kubeValue("group", "optimizationMode", "mode"); got != "TURBO" {
@@ -442,7 +448,7 @@ func TestSettingsAggressionModeFlow_Account(t *testing.T) {
 						if got := f.kubeValue("account", "optimizationMode", "mode"); got != "TURBO" {
 							return fmt.Errorf("stored mode: got %v, want TURBO", got)
 						}
-						if got := f.kubeValue("account", "enableVerticalScaling", "minPerContainerCpuInCores"); got != 0.5 {
+						if got := f.kubeValue("account", "enableVerticalScaling", "minPerContainerCpu", "value"); got != 0.5 {
 							return fmt.Errorf("CPU floor: got %v, want 0.5", got)
 						}
 						return nil
@@ -614,6 +620,20 @@ func TestSettingsAggressionModeFlow_Resource(t *testing.T) {
 		if strings.Contains(w, "ecs-1") {
 			t.Errorf("TURBO on ECS must not reach the server, got write %q", w)
 		}
+	}
+
+	// A resource without settings is refused before the switch resets anything.
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      resourceSettingsConfig("no-settings", "EXPEDITE"),
+				ExpectError: regexp.MustCompile(`has no settings yet`),
+			},
+		},
+	})
+	if w := f.takeWrites(); len(w) != 0 {
+		t.Errorf("a resource without settings must not be switched, got writes %v", w)
 	}
 
 	// Import fills only resource_id, so existing configs without
