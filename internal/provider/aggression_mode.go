@@ -23,7 +23,8 @@ import (
 // guardrails, so an apply switches first and saves the other fields after
 // (SED-24715).
 
-const aggressionModeSwitchHint = "If Sedai rejected the request, check that it runs 1.148 or later and that the API key has the admin role."
+const aggressionModeSwitchHint = "If Sedai rejected the request, check that it runs 1.149 or later and that the API key has the admin role. " +
+	"If the mode was changed in the last few seconds, run terraform apply again."
 
 // aggressionModeValidator accepts every mode; used on kube_app_settings and
 // sedai_resource_settings.
@@ -61,7 +62,7 @@ func aggressionModeDescription(what, valid, guardrails string) string {
 		"are saved: the switch resets %s to the mode's defaults, and a value set in this block is written again "+
 		"after it. If the save fails after the switch, the apply fails and the mode's default guardrails stay until the "+
 		"next apply, which writes the configured values again without switching. "+
-		"Needs Sedai 1.148 or later and an admin-role API key.", what, valid, guardrails)
+		"Needs Sedai 1.149 or later and an admin-role API key.", what, valid, guardrails)
 }
 
 // aggressionModeBlockNote ends the description in kube_app_settings and

@@ -555,7 +555,7 @@ func TestSettingsAggressionModeFlow_SwitchFailures(t *testing.T) {
 					f.setFailures(map[string]string{"group:KUBE": "500"})
 				},
 				Config:      both,
-				ExpectError: regexp.MustCompile(`(?s)1\.148 or later.*admin role`),
+				ExpectError: regexp.MustCompile(`(?s)1\.149 or later.*admin role.*terraform\s+apply\s+again`),
 			},
 			// Kubernetes switches, ECS fails: the apply stops before the save.
 			{
