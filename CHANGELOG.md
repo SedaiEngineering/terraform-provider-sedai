@@ -1,10 +1,20 @@
+## 2.0.5 (unreleased)
+
+### NOTES
+
+* `aggression_mode` needs Sedai 1.149 or later. The docs and the error hint said 1.148 (SED-25692).
+* When a mode switch fails, the error hint now also says to run `terraform apply` again if the mode
+  was changed in the last few seconds.
+
+---
+
 ## 2.0.4
 
 ### FEATURES
 
 * `sedai_account_settings`, `sedai_group_settings`: new `aggression_mode` in `kube_app_settings`
   (`PROD`, `EXPEDITE`, `TURBO`) and `ecs_app_settings` (`PROD`, `EXPEDITE`). Turbo is
-  "Speed" in the Sedai UI. Needs Sedai 1.148+ and an admin-role API key (SED-24715).
+  "Speed" in the Sedai UI. Needs Sedai 1.149+ and an admin-role API key (SED-24715).
 * `sedai_resource_settings`: new top-level `aggression_mode`. `TURBO` is refused for
   resources that are not Kubernetes, before anything is sent.
 * Data sources `sedai_account_settings`, `sedai_group_settings` and `sedai_resource_settings`
