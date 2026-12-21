@@ -32,6 +32,7 @@ func fakeAccountServer(t *testing.T, notReady int) (*httptest.Server, func() (re
 				return
 			}
 			kube := map[string]interface{}{
+				"type":             "KubernetesAppResourceSettingDetail",
 				"isProd":           map[string]interface{}{"enabled": mode == "PROD"},
 				"optimizationMode": map[string]interface{}{"mode": mode},
 			}
@@ -81,8 +82,9 @@ func TestSettingsSwitchAccountAggressionModes_WaitsForSettings(t *testing.T) {
 		t.Fatalf("want the switch to succeed once settings exist, got %v", err)
 	}
 	reads, switches := stats()
-	// 3 reads until settings exist, one KUBE:TURBO switch, then 3 matching reads.
-	if reads != 6 || len(switches) != 1 || switches[0] != "KUBE:TURBO" {
-		t.Errorf("want 3 reads, one KUBE:TURBO switch, 3 reads, got %d reads, switches %v", reads, switches)
+	// 3 reads until settings exist, the SDK's read before the switch, one
+	// KUBE:TURBO switch, then 3 matching reads.
+	if reads != 7 || len(switches) != 1 || switches[0] != "KUBE:TURBO" {
+		t.Errorf("want 3 reads, 1 SDK read, one KUBE:TURBO switch, 3 reads, got %d reads, switches %v", reads, switches)
 	}
 }
