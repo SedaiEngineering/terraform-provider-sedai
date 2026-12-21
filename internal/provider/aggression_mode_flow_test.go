@@ -59,14 +59,19 @@ func kubeSection(mode string, isProd bool) map[string]interface{} {
 }
 
 func settingsBlob() map[string]interface{} {
+	// Sedai sends each section's type; the SDK reads the mode before a switch
+	// only from a typed section.
+	kube, ecs := kubeSection("PROD", true), kubeSection("PROD", true)
+	kube["type"] = "KubernetesAppResourceSettingDetail"
+	ecs["type"] = "ECSAppResourceSettingDetail"
 	return map[string]interface{}{
 		"appCommonSettings": map[string]interface{}{
 			"availability": map[string]interface{}{"configMode": "DATA_PILOT"},
 			"optimization": map[string]interface{}{"setting": map[string]interface{}{"configMode": "DATA_PILOT"}},
 			"sedaiSync":    map[string]interface{}{"enabled": false},
 		},
-		"kubeSettings": kubeSection("PROD", true),
-		"ecsSettings":  kubeSection("PROD", true),
+		"kubeSettings": kube,
+		"ecsSettings":  ecs,
 	}
 }
 
@@ -542,11 +547,12 @@ func TestSettingsAggressionModeFlow_SwitchFailures(t *testing.T) {
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
-			// status OK with result false: nothing was saved, so it is an error.
+			// status OK with result false while the read before the switch showed
+			// another mode: nothing was saved, so it is an error.
 			{
 				PreConfig:   func() { f.setFailures(map[string]string{"group:KUBE": "false"}) },
 				Config:      both,
-				ExpectError: regexp.MustCompile(`was not changed`),
+				ExpectError: regexp.MustCompile(`(?s)did not confirm.*switched\s+from\s+PROD\s+to\s+TURBO`),
 			},
 			// A server error (as from Sedai older than 1.148) gets the hint.
 			{
@@ -555,7 +561,7 @@ func TestSettingsAggressionModeFlow_SwitchFailures(t *testing.T) {
 					f.setFailures(map[string]string{"group:KUBE": "500"})
 				},
 				Config:      both,
-				ExpectError: regexp.MustCompile(`(?s)1\.148 or later.*admin role`),
+				ExpectError: regexp.MustCompile(`(?s)1\.149 or later.*admin role.*terraform\s+apply\s+again`),
 			},
 			// Kubernetes switches, ECS fails: the apply stops before the save.
 			{
@@ -564,7 +570,7 @@ func TestSettingsAggressionModeFlow_SwitchFailures(t *testing.T) {
 					f.setFailures(map[string]string{"group:ECS": "false"})
 				},
 				Config:      both,
-				ExpectError: regexp.MustCompile(`was not changed`),
+				ExpectError: regexp.MustCompile(`(?s)did not confirm.*switched\s+from\s+PROD\s+to\s+EXPEDITE`),
 			},
 			// Re-apply after the fix: only ECS is switched; Kubernetes is already TURBO.
 			{
